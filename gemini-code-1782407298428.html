@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pomodoro Timer — Landscape</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f9f7;
+      --surface: #ffffff;
+      --surface2: #f1f0ea;
+      --border: rgba(0,0,0,0.10);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text2: #6b6a65;
+      --text3: #9e9d98;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-circle: 50%;
+      --accent: #5341C4; /* Default accent (Focus) */
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-lg: 0 6px 16px rgba(0,0,0,0.08);
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111110;
+        --surface: #1a1a18;
+        --surface2: #2e2e2b;
+        --border: rgba(255,255,255,0.08);
+        --border2: rgba(255,255,255,0.15);
+        --text: #f0efea;
+        --text2: #a09f9a;
+        --text3: #6b6a65;
+        --shadow-lg: 0 8px 24px rgba(0,0,0,0.15);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    /* Horizontal container for two columns */
+    .pom-root {
+      display: flex;
+      flex-direction: row; /* Horizontal */
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    /* Left Panel: Modes, Settings, Footer */
+    .left-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      max-width: 380px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface2);
+      border-radius: var(--radius-lg);
+      padding: 5px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 18px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      flex: 1;
+      text-align: center;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--accent); /* Change text color based on accent */
+      box-shadow: var(--shadow-sm);
+    }
+
+    .settings-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .setting-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface2);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text2);
+      flex: 1 1 calc(50% - 10px); /* Two columns */
+      max-width: 170px;
+      position: relative;
+    }
+    
+    .setting-chip i { font-size: 16px; margin-bottom: 2px; }
+
+    .setting-chip input[type=number] {
+      width: 56px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      text-align: center;
+      color: var(--text);
+      outline: none;
+      padding: 0;
+      -moz-appearance: textfield;
+    }
+
+    .setting-chip input::-webkit-inner-spin-button,
+    .setting-chip input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .footer {
+      font-size: 13px;
+      color: var(--text3);
+      padding-top: 10px;
+    }
+
+    /* Right Panel: Timer Card */
+    .right-panel {
+      flex: 1.2;
+      max-width: 440px;
+    }
+
+    .timer-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.8rem;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+
+    .ring-wrap svg {
+      position: absolute;
+      top: 0; left: 0;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+    .ring-fg { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; stroke: var(--accent); }
+
+    .timer-display {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .timer-time {
+      font-size: 46px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -1.5px;
+      line-height: 1;
+    }
+
+    .timer-label {
+      font-size: 13px;
+      color: var(--text3);
+      margin-top: 6px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-main {
+      width: 58px; height: 58px;
+      border-radius: var(--radius-circle);
+      border: 0.5px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-main:hover { background: var(--surface2); }
+    .btn-main:active { transform: scale(0.96); }
+
+    .btn-play {
+      width: 68px; height: 68px;
+      background: var(--accent);
+      border-color: transparent;
+      color: white;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(83, 65, 196, 0.3); /* Dynamic shadow below based on accent color */
+    }
+
+    .btn-play:hover { opacity: 0.94; background: var(--accent); transform: scale(1.02); }
+
+    .session-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .session-dot {
+      width: 10px; height: 10px;
+      border-radius: var(--radius-circle);
+      background: var(--border2);
+      transition: background 0.4s var(--ease);
+    }
+
+    .session-dot.done { background: var(--accent); }
+
+    .toast {
+      position: fixed;
+      top: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 12px 24px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      white-space: nowrap;
+      z-index: 99;
+      transform: translate(-50%, -20px);
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Media query to stack for very small screens */
+    @media (max-width: 768px) {
+      .pom-root {
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .left-panel, .right-panel {
+        max-width: 100%;
+      }
+      .setting-chip {
+        flex: 1 1 calc(50% - 10px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="pom-root">
+  <div class="left-panel">
+    <h1><i class="ti ti-history"></i> Pomodoro Timer</h1>
+
+    <div class="mode-tabs">
+      <button class="mode-btn active" onclick="setMode('focus')">Fokus</button>
+      <button class="mode-btn" onclick="setMode('short')">Istirahat singkat</button>
+      <button class="mode-btn" onclick="setMode('long')">Istirahat panjang</button>
+    </div>
+
+    <div class="settings-row">
+      <div class="setting-chip">
+        <i class="ti ti-timer"></i>
+        <div>Fokus (menit)</div>
+        <input type="number" id="setFocus" value="25" min="1" max="90" onchange="updateSettings()">
+      </div>
+      <div class="setting-chip">
+        <i class="ti ti-coffee"></i>
+        <div>Singkat (menit)</div>
+        <input type="number" id="setShort" value="5" min="1" max="30" onchange="updateSettings()">
+      </div>
+      <div class="setting-chip">
+        <i class="ti ti-beach"></i>
+        <div>Panjang (menit)</div>
+        <input type="number" id="setLong" value="15" min="1" max="60" onchange="updateSettings()">
+      </div>
+      <div class="setting-chip">
+        <i class="ti ti-layers-intersect"></i>
+        <div>Sesi / Putaran</div>
+        <input type="number" id="setSessions" value="4" min="1" max="8" onchange="updateSettings()">
+      </div>
+    </div>
+
+    <p class="footer">Selesaikan 4 sesi fokus untuk istirahat panjang</p>
+  </div>
+
+  <div class="right-panel">
+    <div class="timer-card">
+      <div class="ring-wrap">
+        <svg width="220" height="220" viewBox="0 0 220 220">
+          <circle class="ring-bg" cx="110" cy="110" r="100"/>
+          <circle class="ring-fg" id="ring" cx="110" cy="110" r="100"
+            stroke-dasharray="628.32" stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-display">
+          <div class="timer-time" id="timeDisplay">25:00</div>
+          <div class="timer-label" id="modeLabel">Waktunya fokus</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-main" onclick="restart()" title="Mulai ulang" aria-label="Mulai ulang">
+          <i class="ti ti-rotate"></i>
+        </button>
+        <button class="btn-main btn-play" id="playBtn" onclick="toggleTimer()" aria-label="Mulai">
+          <i class="ti ti-player-play" id="playIcon"></i>
+        </button>
+        <button class="btn-main" onclick="skip()" title="Lewati" aria-label="Lewati sesi">
+          <i class="ti ti-player-skip-forward"></i>
+        </button>
+      </div>
+
+      <div class="session-row" id="sessionDots"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const MODES = { focus: 'focus', short: 'short', long: 'long' };
+  let cfg = { focus: 25, short: 5, long: 15, sessions: 4 };
+  let state = { mode: MODES.focus, running: false, elapsed: 0, session: 0 };
+  let interval = null;
+  const CIRC = 2 * Math.PI * 100; // Updated for larger ring
+
+  // Enhanced accent colors
+  const ACCENT = { focus: '#5341C4', short: '#22B380', long: '#2986CC' };
+  const LABEL = { focus: 'Waktunya fokus', short: 'Istirahat singkat', long: 'Istirahat panjang' };
+
+  function totalSec() { return cfg[state.mode] * 60; }
+
+  function setAccent(mode) {
+    const accent = ACCENT[mode];
+    document.documentElement.style.setProperty('--accent', accent);
+    document.getElementById('ring').style.stroke = accent;
+    // Update play button shadow color
+    const playBtn = document.getElementById('playBtn');
+    playBtn.style.boxShadow = `0 4px 12px ${accent.replace('rgb(','').replace(')',',0.3')}`;
+    // Change active tab's text color for better contrast
+    document.querySelectorAll('.mode-btn').forEach((b, i) => {
+      b.style.color = (['focus','short','long'][i] === mode) ? accent : 'var(--text2)';
+    });
+  }
+
+  function setMode(mode) {
+    if (interval) { clearInterval(interval); interval = null; }
+    state.mode = mode;
+    state.running = false;
+    state.elapsed = 0;
+    document.querySelectorAll('.mode-btn').forEach((b, i) => {
+      b.classList.toggle('active', ['focus','short','long'][i] === mode);
+    });
+    setAccent(mode);
+    document.getElementById('modeLabel').textContent = LABEL[mode];
+    document.getElementById('playIcon').className = 'ti ti-player-play';
+    render();
+  }
+
+  function render() {
+    const total = totalSec();
+    const rem = total - state.elapsed;
+    const m = Math.floor(rem / 60);
+    const s = rem % 60;
+    const timeStr = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    document.getElementById('timeDisplay').textContent = timeStr;
+    document.getElementById('ring').style.strokeDashoffset = CIRC * (state.elapsed / total);
+    document.title = `${timeStr} — Pomodoro Landscape`;
+  }
+
+  function toggleTimer() {
+    const playIcon = document.getElementById('playIcon');
+    if (state.running) {
+      clearInterval(interval); interval = null;
+      state.running = false;
+      playIcon.className = 'ti ti-player-play';
+    } else {
+      state.running = true;
+      playIcon.className = 'ti ti-player-pause';
+      interval = setInterval(() => {
+        state.elapsed++;
+        render();
+        if (state.elapsed >= totalSec()) {
+          clearInterval(interval); interval = null;
+          state.running = false;
+          playIcon.className = 'ti ti-player-play';
+          onFinish();
+        }
+      }, 1000);
+    }
+  }
+
+  function onFinish() {
+    if (Notification.permission === 'granted') {
+      new Notification('Pomodoro Landscape', { body: LABEL[state.mode] + ' selesai!' });
+    }
+    if (state.mode === MODES.focus) {
+      state.session++;
+      if (state.session >= cfg.sessions) {
+        state.session = 0;
+        showToast('Putaran selesai! Saatnya istirahat panjang.');
+        setMode(MODES.long);
+      } else {
+        showToast('Sesi fokus selesai! Istirahat sebentar.');
+        setMode(MODES.short);
+      }
+    } else {
+      showToast('Istirahat selesai! Ayo fokus lagi.');
+      setMode(MODES.focus);
+    }
+    renderDots();
+  }
+
+  function restart() {
+    if (interval) { clearInterval(interval); interval = null; }
+    state.running = false;
+    state.elapsed = 0;
+    document.getElementById('playIcon').className = 'ti ti-player-play';
+    render();
+  }
+
+  function skip() {
+    if (interval) { clearInterval(interval); interval = null; }
+    state.running = false;
+    state.elapsed = totalSec() - 1;
+    render();
+    onFinish();
+  }
+
+  function updateSettings() {
+    cfg.focus    = Math.max(1, parseInt(document.getElementById('setFocus').value)    || 25);
+    cfg.short    = Math.max(1, parseInt(document.getElementById('setShort').value)    || 5);
+    cfg.long     = Math.max(1, parseInt(document.getElementById('setLong').value)     || 15);
+    cfg.sessions = Math.max(1, parseInt(document.getElementById('setSessions').value) || 4);
+    restart();
+    renderDots();
+  }
+
+  function renderDots() {
+    const el = document.getElementById('sessionDots');
+    el.innerHTML = '';
+    for (let i = 0; i < cfg.sessions; i++) {
+      const d = document.createElement('div');
+      d.className = 'session-dot' + (i < state.session ? ' done' : '');
+      el.appendChild(d);
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  if (Notification.permission === 'default') Notification.requestPermission();
+
+  setAccent('focus');
+  render();
+  renderDots();
+</script>
+</body>
+</html>
